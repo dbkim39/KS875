@@ -39,6 +39,10 @@
   .msg.bad { color: var(--bad); } .msg.good { color: var(--good); }
   code { background: var(--bg); padding: 1px 5px; border-radius: 4px; }
   ol { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; }
+  .genbox { margin-top: 10px; padding: 12px; border: 1px solid var(--accent); border-radius: 8px; }
+  .genbox .label { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .genbox code { flex: 1 1 200px; font-size: 17px; padding: 8px 10px; word-break: break-all; align-self: center; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -93,28 +97,27 @@
 
   <div class="step">
     <h2>3. Encrypt</h2>
-    <p>Use the same passcode to update an existing battle, or a new one for a new battle. Longer is better (3–4 random words works well).</p>
+    <p>Keep the same passcode to update the current battle. For a new battle, tap Generate passcode to make a new one.</p>
     <div class="row">
       <input type="password" id="pass" placeholder="Passcode" autocomplete="off">
       <input type="password" id="pass2" placeholder="Type it again" autocomplete="off">
+      <button id="gen" type="button" class="ghost">Generate passcode</button>
+    </div>
+    <div class="genbox" id="genbox" hidden>
+      <div class="label">New passcode. Share this with your alliance.</div>
+      <div class="row">
+        <code id="genval"></code>
+        <button id="gencopy" type="button" class="ghost">Copy</button>
+      </div>
     </div>
     <div class="row" style="margin-top:10px">
       <button id="go" type="button">Encrypt</button>
       <button id="copy" type="button" class="ghost">Copy result</button>
-      <button id="name" type="button" class="ghost">New random page name</button>
     </div>
     <div class="msg" id="msg"></div>
     <textarea id="out" readonly spellcheck="false" placeholder="Encrypted data appears here" style="margin-top:10px"></textarea>
   </div>
 
-  <div class="step">
-    <h2>4. Put it on GitHub</h2>
-    <ol>
-      <li><b>Updating a battle:</b> open the page's <code>.data.js</code> file on GitHub (<code>kvk-rallies.data.js</code>), tap the pencil, select all, paste, and commit.</li>
-      <li><b>New battle:</b> on GitHub, add a file named with the new page name plus <code>.data.js</code> and paste the result in. Then copy any existing rally page's code into a new file with the same name plus <code>.html</code>.</li>
-      <li>Changes show up on the site within a few minutes.</li>
-    </ol>
-  </div>
 </div>
 
 <script>
@@ -219,11 +222,43 @@
     else { document.execCommand("copy"); ok(); }
   });
 
-  $("name").addEventListener("click", function () {
-    var chars = "abcdefghjkmnpqrstuvwxyz23456789", s = "";
-    var r = crypto.getRandomValues(new Uint8Array(10));
-    for (var i = 0; i < r.length; i++) s += chars[r[i] % chars.length];
-    say($("msg"), "New page name: rally-" + s + "  (files: rally-" + s + ".html and rally-" + s + ".data.js)", true);
+  // Four random words plus a two-digit number, e.g. "otter-lantern-quarry-maple-42".
+  var WORDS = ("acorn amber anchor apple arrow aspen atlas autumn badger bamboo banner barley basil beacon beaver berry birch biscuit "
+    + "bison blaze blossom bluff bonfire boulder bramble breeze brick bridge brook bubble buckle bugle butter cabin cactus camel "
+    + "candle canoe canyon carbon carrot castle cedar cello chalk cherry chestnut cider cinder citrus clover cobalt cocoa comet "
+    + "copper coral cotton cougar coyote cradle crane crater cricket crimson crystal cupid cypress daisy dawn delta denim desert "
+    + "dingo dolphin dragon drift drum dune eagle easel echo ember emerald falcon fable feather fennel fern ferry fiddle fig "
+    + "finch fjord flannel flint forest fossil fountain fox frost galaxy garnet gazelle geyser ginger glacier globe goose gopher "
+    + "granite grape gravel grove gull harbor harvest hazel heron hickory hollow honey horizon hornet husky iceberg igloo indigo "
+    + "iris island ivory jackal jade jasmine jelly jester jigsaw juniper kayak kettle kiwi koala lagoon lantern larch lava "
+    + "lemon lilac lily linen lizard llama lobster locket lotus lynx magnet mango mantle maple marble marsh meadow melon "
+    + "mesa meteor mint mirror mitten mocha monsoon moose mosaic moss muffin mustang nectar nickel nutmeg oasis ocean olive "
+    + "onyx orbit orchid osprey otter owl oyster paddle panda papaya parrot peach pebble pecan pelican pepper pewter pickle "
+    + "pigeon pine pistol pixel plaza plum pocket polar pony poppy prairie prism puffin pumpkin quail quarry quartz quill "
+    + "rabbit radish raven reef ribbon ridge river robin rocket rose ruby saddle saffron sage salmon sandal sapphire satin "
+    + "scarlet sequoia shadow shell sierra silver sketch sparrow spice spruce squid starling stone summit sunset swan "
+    + "sycamore tango teal temple thistle thunder tiger timber toffee topaz torch tulip tundra turtle tusk umber valley "
+    + "velvet violet viper volcano walnut walrus warbler wasabi willow window winter wizard wombat yarrow yeti zebra zephyr").split(" ");
+  function randInt(n) {
+    var max = Math.floor(4294967296 / n) * n, x;
+    do { x = crypto.getRandomValues(new Uint32Array(1))[0]; } while (x >= max);
+    return x % n;
+  }
+  $("gen").addEventListener("click", function () {
+    var parts = [];
+    for (var i = 0; i < 4; i++) parts.push(WORDS[randInt(WORDS.length)]);
+    parts.push(String(10 + randInt(90)));
+    var p = parts.join("-");
+    $("pass").value = p; $("pass2").value = p;
+    $("genval").textContent = p;
+    $("genbox").hidden = false;
+    say($("msg"), "Passcode filled in. Copy it somewhere safe before you leave this page.", true);
+  });
+  $("gencopy").addEventListener("click", function () {
+    var p = $("genval").textContent;
+    var ok = function () { $("gencopy").textContent = "Copied!"; setTimeout(function () { $("gencopy").textContent = "Copy"; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(p).then(ok, function () { prompt("Copy this passcode:", p); });
+    else prompt("Copy this passcode:", p);
   });
 })();
 </script>
