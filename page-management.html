@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Rally Encrypt Tool</title>
+<title>Page Management</title>
 <style>
   :root {
     --bg: #f4f1ea; --panel: #fff; --ink: #1f1c17; --muted: #6b6457;
@@ -23,9 +23,10 @@
   .step { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
   .step h2 { font-size: 15px; margin: 0 0 8px; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
   .step p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
-  textarea, input { width: 100%; font: 14px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  textarea, input, select { width: 100%; font: 14px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
-  input { font-family: inherit; font-size: 16px; }
+  input, select { font-family: inherit; font-size: 16px; }
+  select { font-weight: 600; }
   textarea#data { min-height: 380px; }
   textarea#out { min-height: 110px; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -38,7 +39,7 @@
   .msg { margin-top: 10px; font-size: 14px; min-height: 1.4em; }
   .msg.bad { color: var(--bad); } .msg.good { color: var(--good); }
   code { background: var(--bg); padding: 1px 5px; border-radius: 4px; }
-  ol { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; }
+  .files { font-size: 13px; color: var(--muted); margin-top: 8px; }
   .genbox { margin-top: 10px; padding: 12px; border: 1px solid var(--accent); border-radius: 8px; }
   .genbox .label { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
   .genbox code { flex: 1 1 200px; font-size: 17px; padding: 8px 10px; word-break: break-all; align-self: center; }
@@ -47,64 +48,40 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Rally Encrypt Tool</h1>
+  <h1>Page Management</h1>
   <p class="sub">Everything runs in your browser. Nothing you type here is saved or sent anywhere.</p>
 
   <div class="step">
-    <h2>1. Load the current plan</h2>
-    <p>Enter the battle page name and its passcode to open the current rally info. Skip this to start a new battle from the blank template.</p>
+    <h2>1. Choose a page</h2>
+    <p>Pick the page to update and enter its passcode to load the current info. Skip Load to start from a blank template.</p>
     <div class="row">
-      <input type="text" id="page" value="kvk-rallies" placeholder="Page name, like kvk-rallies" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <select id="pagePick" aria-label="Page"></select>
+      <input type="text" id="pageOther" placeholder="Page name, like my-page" autocomplete="off" autocapitalize="off" spellcheck="false" hidden>
+    </div>
+    <div class="row" style="margin-top:10px">
       <input type="password" id="loadPass" placeholder="Passcode" autocomplete="off">
       <button id="load" type="button">Load</button>
     </div>
+    <div class="files" id="files"></div>
     <div class="msg" id="loadMsg"></div>
   </div>
 
   <div class="step">
-    <h2>2. Edit the rally info</h2>
-    <p><code>formations</code> are the defaults every leader uses. Each <code>{ … }</code> block under <code>rallies</code> is one rally leader. A leader with his own <code>formations</code> list uses those instead. Leave anything unknown as <code>""</code> and it shows as TBD. Keep the quotes and commas.</p>
-    <textarea id="data" spellcheck="false" autocapitalize="off" autocorrect="off">{
-  "kingdom": "Kingdom 000",
-  "title": "KvK Rally Board",
-  "updated": "",
-  "formations": [
-    {
-      "name": "Offense",
-      "infantry": 50, "cavalry": 20, "archers": 30,
-      "leaderHeroes": ["Hero 1", "Hero 2", "Hero 3"],
-      "joinerHeroes": ["Joiner Hero 1", "Joiner Hero 2", "Joiner Hero 3", "Joiner Hero 4"]
-    },
-    {
-      "name": "Defense",
-      "infantry": 50, "cavalry": 25, "archers": 25,
-      "leaderHeroes": ["Hero 1", "Hero 2", "Hero 3"],
-      "joinerHeroes": ["Joiner Hero 1", "Joiner Hero 2", "Joiner Hero 3", "Joiner Hero 4"]
-    }
-  ],
-  "rallies": [
-    {
-      "leader": "Leader Name",
-      "group": "Castle",
-      "alliance": "",
-      "manager": "",
-      "joiners": [],
-      "notes": ""
-    }
-  ]
-}</textarea>
+    <h2>2. Edit the info</h2>
+    <p id="help"></p>
+    <textarea id="data" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
   </div>
 
   <div class="step">
     <h2>3. Encrypt</h2>
-    <p>Keep the same passcode to update the current battle. For a new battle, tap Generate passcode to make a new one.</p>
+    <p>Keep the same passcode to update the page. Tap Generate passcode to switch to a new one, like for a new battle.</p>
     <div class="row">
       <input type="password" id="pass" placeholder="Passcode" autocomplete="off">
       <input type="password" id="pass2" placeholder="Type it again" autocomplete="off">
       <button id="gen" type="button" class="ghost">Generate passcode</button>
     </div>
     <div class="genbox" id="genbox" hidden>
-      <div class="label">New passcode. Share this with your alliance.</div>
+      <div class="label">New passcode. Share this with whoever needs the page.</div>
       <div class="row">
         <code id="genval"></code>
         <button id="gencopy" type="button" class="ghost">Copy</button>
@@ -117,64 +94,125 @@
     <div class="msg" id="msg"></div>
     <textarea id="out" readonly spellcheck="false" placeholder="Encrypted data appears here" style="margin-top:10px"></textarea>
   </div>
-
 </div>
 
 <script>
+// ---------------------------------------------------------------------------
+// PAGES: one entry per protected page on the site.
+//   name:     the page's file name without .html (its data lives in name.data.js)
+//   label:    what shows in the dropdown
+//   help:     the short instructions shown above the editor
+//   template: starting data for a new page (no real info here; this tool is public)
+//   check:    optional; throw an Error to block encrypting bad data
+// ---------------------------------------------------------------------------
+var PAGES = [
+  {
+    name: "kvk-rallies",
+    label: "KvK rallies",
+    help: "<code>formations</code> are the defaults every leader uses. Each <code>{ … }</code> block under <code>rallies</code> is one rally leader. A leader with his own <code>formations</code> list uses those instead. Leave anything unknown as <code>\"\"</code> and it shows as TBD. Keep the quotes and commas.",
+    template: {
+      kingdom: "Kingdom 000",
+      title: "KvK Rally Board",
+      updated: "",
+      formations: [
+        { name: "Offense", infantry: 50, cavalry: 20, archers: 30,
+          leaderHeroes: ["Hero 1", "Hero 2", "Hero 3"],
+          joinerHeroes: ["Joiner Hero 1", "Joiner Hero 2", "Joiner Hero 3", "Joiner Hero 4"] },
+        { name: "Defense", infantry: 50, cavalry: 25, archers: 25,
+          leaderHeroes: ["Hero 1", "Hero 2", "Hero 3"],
+          joinerHeroes: ["Joiner Hero 1", "Joiner Hero 2", "Joiner Hero 3", "Joiner Hero 4"] }
+      ],
+      rallies: [
+        { leader: "Leader Name", group: "Castle", alliance: "", manager: "", joiners: [], notes: "" }
+      ]
+    },
+    check: function (data) {
+      function checkSets(sets, who) {
+        if (sets === undefined) return;
+        if (!Array.isArray(sets)) throw new Error(who + ": formations must be a list in [ ].");
+        sets.forEach(function (f, i) {
+          var t = (Number(f.infantry) || 0) + (Number(f.cavalry) || 0) + (Number(f.archers) || 0);
+          if (t !== 100) throw new Error(who + ", " + (f.name || "formation #" + (i + 1)) + " adds up to " + t + "%, not 100%.");
+        });
+      }
+      if (!Array.isArray(data.rallies)) throw new Error("Couldn't find a rallies list.");
+      checkSets(data.formations, "Default formations");
+      data.rallies.forEach(function (r, i) {
+        if (!r || typeof r.leader !== "string" || !r.leader.trim()) throw new Error("Rally #" + (i + 1) + " is missing a leader name.");
+        checkSets(r.formations, r.leader);
+      });
+    }
+  }
+];
+
 (function () {
   var ITER = 250000;
   var $ = function (id) { return document.getElementById(id); };
   function say(box, text, ok) { box.textContent = text; box.className = "msg " + (ok ? "good" : "bad"); }
-
   function b64(bytes) { var s = ""; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s); }
   function unb64(s) { var b = atob(s), o = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
-
   async function deriveKey(pass, salt, iter, use) {
     var base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
     return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt, iterations: iter, hash: "SHA-256" },
       base, { name: "AES-GCM", length: 256 }, false, [use]);
   }
 
+  // ---- Page picker ----
+  var pick = $("pagePick");
+  PAGES.forEach(function (p, i) {
+    var o = document.createElement("option");
+    o.value = String(i); o.textContent = p.label + " (" + p.name + ")";
+    pick.appendChild(o);
+  });
+  var other = document.createElement("option");
+  other.value = "other"; other.textContent = "Other page…";
+  pick.appendChild(other);
+
+  function currentPage() {
+    if (pick.value === "other") {
+      var n = $("pageOther").value.trim().replace(/^.*\//, "").replace(/\.data\.js$/i, "").replace(/\.html?$/i, "");
+      return { name: n, label: n, help: "Edit the data below. It must stay valid JSON: quotes around names and text, commas between items.", template: {} };
+    }
+    return PAGES[Number(pick.value)];
+  }
+
+  function showPage() {
+    var p = currentPage();
+    $("pageOther").hidden = pick.value !== "other";
+    $("help").innerHTML = p.help || "";
+    $("data").value = JSON.stringify(p.template || {}, null, 2);
+    $("out").value = "";
+    $("msg").textContent = ""; $("loadMsg").textContent = "";
+    $("files").innerHTML = p.name
+      ? "Files: <code>" + p.name + ".html</code> and <code>" + p.name + ".data.js</code>"
+      : "";
+  }
+  pick.addEventListener("change", showPage);
+  $("pageOther").addEventListener("input", function () {
+    var p = currentPage();
+    $("files").innerHTML = p.name ? "Files: <code>" + p.name + ".html</code> and <code>" + p.name + ".data.js</code>" : "";
+  });
+  showPage();
+
   function parseData(text) {
     var t = text.trim();
     try { return JSON.parse(t); } catch (e) {}
-    // Also accept the older format: window.RALLY_DATA = { ... }; with unquoted keys and comments
     var data;
     try { data = new Function("var window = {};\n" + t + "\n;return window.RALLY_DATA;")(); } catch (e) {}
     if (data === undefined) data = new Function("return (" + t.replace(/;\s*$/, "") + ");")();
     return data;
   }
 
-  function checkSets(sets, who) {
-    if (sets === undefined) return;
-    if (!Array.isArray(sets)) throw new Error(who + ": formations must be a list in [ ].");
-    sets.forEach(function (f, i) {
-      var t = (Number(f.infantry) || 0) + (Number(f.cavalry) || 0) + (Number(f.archers) || 0);
-      if (t !== 100) throw new Error(who + ", " + (f.name || "formation #" + (i + 1)) + " adds up to " + t + "%, not 100%.");
-    });
-  }
-  function check(data) {
-    if (!data || !Array.isArray(data.rallies)) throw new Error("Couldn't find a rallies list.");
-    checkSets(data.formations, "Default formations");
-    data.rallies.forEach(function (r, i) {
-      if (!r || typeof r.leader !== "string" || !r.leader.trim()) throw new Error("Rally #" + (i + 1) + " is missing a leader name.");
-      checkSets(r.formations, r.leader);
-    });
-  }
-
   // ---- Load existing ----
   $("load").addEventListener("click", async function () {
-    var box = $("loadMsg");
-    var page = $("page").value.trim().replace(/^.*\//, "").replace(/\.data\.js$/i, "").replace(/\.html?$/i, "");
-    var pass = $("loadPass").value;
-    if (!page) return say(box, "Enter the page name.");
+    var box = $("loadMsg"), p = currentPage(), pass = $("loadPass").value, btn = this;
+    if (!p.name) return say(box, "Enter the page name.");
     if (!pass) return say(box, "Enter the passcode.");
-    this.disabled = true; say(box, "Loading…", true);
+    btn.disabled = true; say(box, "Loading…", true);
     try {
-      var res = await fetch(page + ".data.js?t=" + Date.now(), { cache: "no-store" });
+      var res = await fetch(p.name + ".data.js?t=" + Date.now(), { cache: "no-store" });
       if (!res.ok) throw new Error("nofile");
-      var txt = await res.text();
-      var m = txt.match(/\{[\s\S]*\}/);
+      var m = (await res.text()).match(/\{[\s\S]*\}/);
       if (!m) throw new Error("nofile");
       var enc = JSON.parse(m[0]);
       var key = await deriveKey(pass, unb64(enc.salt), enc.iter, "decrypt");
@@ -184,24 +222,28 @@
       var data = JSON.parse(new TextDecoder().decode(pt));
       $("data").value = JSON.stringify(data, null, 2);
       $("pass").value = pass; $("pass2").value = pass;
-      say(box, "Loaded " + page + " (" + data.rallies.length + " rally leaders). Edit below, then encrypt.", true);
+      $("genbox").hidden = true;
+      say(box, "Loaded " + p.name + ". Edit below, then encrypt.", true);
     } catch (e) {
-      if (e.message === "badpass") say(box, "That passcode didn't work for " + page + ".");
-      else if (e.message === "nofile") say(box, "Couldn't find " + page + ".data.js. Check the name, or open this tool from your GitHub Pages site.");
+      if (e.message === "badpass") say(box, "That passcode didn't work for " + p.name + ".");
+      else if (e.message === "nofile") say(box, "Couldn't find " + p.name + ".data.js. Check the name, or open this tool from your GitHub Pages site.");
       else say(box, "Couldn't load it: " + e.message);
-    } finally { this.disabled = false; }
+    } finally { btn.disabled = false; }
   });
 
   // ---- Encrypt ----
   $("go").addEventListener("click", async function () {
-    var box = $("msg");
+    var box = $("msg"), p = currentPage();
     var pass = $("pass").value, pass2 = $("pass2").value;
     if (!pass) return say(box, "Enter a passcode.");
     if (pass !== pass2) return say(box, "The two passcodes don't match.");
     if (!window.crypto || !crypto.subtle) return say(box, "This browser can't encrypt here. Try Chrome, Edge, Safari, or Firefox.");
     var data;
-    try { data = parseData($("data").value); check(data); }
-    catch (e) { return say(box, "Data problem: " + e.message + " Check for a missing quote or comma."); }
+    try {
+      data = parseData($("data").value);
+      if (!data || typeof data !== "object") throw new Error("The info needs to be inside { }.");
+      if (p.check) p.check(data);
+    } catch (e) { return say(box, "Data problem: " + e.message + " Check for a missing quote or comma."); }
 
     var salt = crypto.getRandomValues(new Uint8Array(16));
     var iv = crypto.getRandomValues(new Uint8Array(12));
@@ -210,19 +252,19 @@
       new TextEncoder().encode(JSON.stringify(data))));
     var enc = { v: 1, iter: ITER, salt: b64(salt), iv: b64(iv), ct: b64(ct) };
     $("out").value = "window.ENC = " + JSON.stringify(enc) + ";\n";
-    say(box, "Encrypted " + data.rallies.length + " rally leader(s). Copy it and paste it as the whole .data.js file.", true);
+    say(box, "Encrypted. Copy it and paste it as the whole " + (p.name || "page") + ".data.js file.", true);
   });
 
   $("copy").addEventListener("click", function () {
-    var out = $("out"), box = $("msg");
+    var out = $("out"), box = $("msg"), p = currentPage();
     if (!out.value) return say(box, "Encrypt first.");
     out.select();
-    var ok = function () { say(box, "Copied. Paste it as the entire contents of the .data.js file.", true); };
+    var ok = function () { say(box, "Copied. Paste it as the entire contents of " + (p.name || "the page") + ".data.js.", true); };
     if (navigator.clipboard) navigator.clipboard.writeText(out.value).then(ok, function () { document.execCommand("copy"); ok(); });
     else { document.execCommand("copy"); ok(); }
   });
 
-  // Four random words plus a two-digit number, e.g. "otter-lantern-quarry-maple-42".
+  // ---- Passcode generator: four random words plus a two-digit number ----
   var WORDS = ("acorn amber anchor apple arrow aspen atlas autumn badger bamboo banner barley basil beacon beaver berry birch biscuit "
     + "bison blaze blossom bluff bonfire boulder bramble breeze brick bridge brook bubble buckle bugle butter cabin cactus camel "
     + "candle canoe canyon carbon carrot castle cedar cello chalk cherry chestnut cider cinder citrus clover cobalt cocoa comet "
