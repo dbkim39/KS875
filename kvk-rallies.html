@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Rally Board</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --panel: #ffffff;
+    --ink: #1f1c17;
+    --muted: #6b6457;
+    --line: #e2dccf;
+    --accent: #a8741a;
+    --accent-soft: #f3e6cc;
+    --inf: #3f6fb5;
+    --cav: #b5523f;
+    --arch: #4f8a4a;
+    --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15130f;
+      --panel: #1f1c17;
+      --ink: #f1ece2;
+      --muted: #a69e8f;
+      --line: #35302a;
+      --accent: #e0a63e;
+      --accent-soft: #3a2f1c;
+      --inf: #5b8ad6;
+      --cav: #d66b56;
+      --arch: #6dab67;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { margin-bottom: 20px; }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent); font-weight: 700;
+  }
+  h1 { margin: 4px 0 2px; font-size: 28px; line-height: 1.2; }
+  .updated { color: var(--muted); font-size: 14px; }
+
+  .lock {
+    max-width: 380px; margin: 12vh auto 0; text-align: center;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 14px; padding: 28px 20px; box-shadow: var(--shadow);
+  }
+  .lock h1 { font-size: 22px; margin-bottom: 6px; }
+  .lock p { color: var(--muted); margin: 0 0 16px; }
+  .lock form { display: flex; flex-direction: column; gap: 10px; }
+  .lock input[type=password] {
+    font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); text-align: center;
+  }
+  .lock input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .remember { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 14px; }
+  .error { color: var(--cav); font-size: 14px; min-height: 1.5em; }
+  .primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .picker { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  select {
+    flex: 1 1 240px; min-width: 0;
+    font: inherit; font-size: 17px; font-weight: 600;
+    padding: 12px 14px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    box-shadow: var(--shadow);
+  }
+  select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button {
+    font: inherit; font-size: 14px; font-weight: 600;
+    padding: 12px 14px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  }
+  button:hover { border-color: var(--accent); }
+  button:disabled { opacity: .6; cursor: wait; }
+
+  .empty {
+    text-align: center; color: var(--muted);
+    padding: 40px 16px; border: 1px dashed var(--line); border-radius: 12px;
+  }
+
+  .grid { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 16px; box-shadow: var(--shadow);
+  }
+  .card.full { grid-column: 1 / -1; }
+  .label {
+    font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted); font-weight: 700; margin-bottom: 8px;
+  }
+  .big { font-size: 20px; font-weight: 700; }
+
+  .heroes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .heroes li {
+    background: var(--accent-soft); color: var(--ink);
+    padding: 6px 10px; border-radius: 999px; font-weight: 600; font-size: 15px;
+  }
+
+  .bar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--line); }
+  .bar span { display: block; height: 100%; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; }
+  .legend div { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .warn { color: var(--cav); font-size: 13px; margin-top: 8px; }
+
+  .joiners { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 16px; }
+  .joiners li {
+    break-inside: avoid; padding: 6px 0; border-bottom: 1px solid var(--line);
+    display: flex; gap: 10px;
+  }
+  .num { color: var(--muted); min-width: 1.6em; text-align: right; font-variant-numeric: tabular-nums; }
+  .notes { white-space: pre-wrap; }
+  .foot { margin-top: 24px; text-align: center; }
+  .link { background: none; border: none; color: var(--muted); text-decoration: underline; padding: 4px; }
+
+  .fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .fblock { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--bg); }
+  .fblock h3 { margin: 0 0 8px; font-size: 16px; }
+  .sublabel {
+    font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted); font-weight: 700; margin: 12px 0 6px;
+  }
+  .badge {
+    display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); font-size: 11px; letter-spacing: .04em;
+  }
+  .tip { color: var(--muted); font-size: 13px; margin-top: 12px; }
+
+  [hidden] { display: none !important; }
+
+  @media (max-width: 560px) {
+    .grid { grid-template-columns: 1fr; }
+    .fgrid { grid-template-columns: 1fr; }
+    .joiners { columns: 1; }
+    h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap" id="lockScreen">
+  <div class="lock">
+    <h1>Rally Board</h1>
+    <p>Enter the passcode from your alliance.</p>
+    <form id="lockForm">
+      <input type="password" id="pass" autocomplete="current-password" placeholder="Passcode" aria-label="Passcode" required>
+      <label class="remember"><input type="checkbox" id="remember" checked> Remember on this device</label>
+      <button type="submit" class="primary" id="unlockBtn">Unlock</button>
+      <div class="error" id="error" role="alert"></div>
+    </form>
+  </div>
+</div>
+
+<div class="wrap" id="board" hidden>
+  <header>
+    <div class="eyebrow" id="kingdom">KvK Rallies</div>
+    <h1 id="title">Rally Board</h1>
+    <div class="updated" id="updated"></div>
+  </header>
+
+  <div class="picker">
+    <select id="leader" aria-label="Choose a rally leader">
+      <option value="">Choose a rally leader…</option>
+    </select>
+    <button id="copy" type="button" hidden>Copy link</button>
+  </div>
+
+  <div id="details"></div>
+  <div class="foot"><button class="link" id="lockAgain" type="button">Lock this page</button></div>
+</div>
+
+<script>
+(function () {
+  var STORE_KEY = "rallyPass:" + location.pathname;
+
+  function b64ToBytes(s) {
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  // The encrypted rally data lives in a file next to this page with the same
+  // name plus ".data.js" (rally-abc.html -> rally-abc.data.js).
+  var dataPromise = null;
+  function loadData() {
+    if (dataPromise) return dataPromise;
+    dataPromise = new Promise(function (resolve, reject) {
+      var file = (location.pathname.split("/").pop() || "index.html").replace(/\.html?$/i, "") + ".data.js";
+      var s = document.createElement("script");
+      s.src = file + "?t=" + Date.now();
+      s.onload = function () { window.ENC ? resolve(window.ENC) : reject(new Error("empty")); };
+      s.onerror = function () { reject(new Error("missing")); };
+      document.head.appendChild(s);
+    });
+    dataPromise.catch(function () { dataPromise = null; });
+    return dataPromise;
+  }
+
+  async function decrypt(pass) {
+    var ENC = await loadData();
+    var base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+    var key = await crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: b64ToBytes(ENC.salt), iterations: ENC.iter, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    var pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(ENC.iv) }, key, b64ToBytes(ENC.ct));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }
+
+  function store(action, value) {
+    try {
+      if (action === "get") return localStorage.getItem(STORE_KEY);
+      if (action === "set") localStorage.setItem(STORE_KEY, value);
+      if (action === "del") localStorage.removeItem(STORE_KEY);
+    } catch (e) { return null; }
+  }
+
+  var lockScreen = document.getElementById("lockScreen");
+  var board = document.getElementById("board");
+  var form = document.getElementById("lockForm");
+  var passInput = document.getElementById("pass");
+  var remember = document.getElementById("remember");
+  var errorBox = document.getElementById("error");
+  var unlockBtn = document.getElementById("unlockBtn");
+
+  async function tryUnlock(pass, fromStorage) {
+    unlockBtn.disabled = true;
+    unlockBtn.textContent = "Unlocking…";
+    errorBox.textContent = "";
+    try {
+      try { await loadData(); }
+      catch (e) {
+        errorBox.textContent = "Couldn't load the rally data. Check your connection and try again.";
+        return;
+      }
+      var data = await decrypt(pass);
+      if (!fromStorage) {
+        if (remember.checked) store("set", pass); else store("del");
+      }
+      showBoard(data);
+    } catch (e) {
+      if (fromStorage) store("del");
+      else errorBox.textContent = "That passcode didn't work. Try again.";
+    } finally {
+      unlockBtn.disabled = false;
+      unlockBtn.textContent = "Unlock";
+    }
+  }
+
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    tryUnlock(passInput.value, false);
+  });
+
+  document.getElementById("lockAgain").addEventListener("click", function () {
+    store("del");
+    try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    location.reload();
+  });
+
+  var saved = store("get");
+  if (saved) tryUnlock(saved, true);
+
+  // ---------- Board rendering ----------
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function card(label, full) {
+    var c = el("div", "card" + (full ? " full" : ""));
+    c.appendChild(el("div", "label", label));
+    return c;
+  }
+  function heroList(list) {
+    var ul = el("ul", "heroes");
+    (list || []).forEach(function (h) { ul.appendChild(el("li", null, h)); });
+    if (!list || !list.length) ul.appendChild(el("li", null, "TBD"));
+    return ul;
+  }
+
+  function formationBlock(f) {
+    var b = el("div", "fblock");
+    b.appendChild(el("h3", null, f.name || "Formation"));
+    var parts = [
+      { name: "Inf", val: Number(f.infantry) || 0, color: "var(--inf)" },
+      { name: "Cav", val: Number(f.cavalry) || 0, color: "var(--cav)" },
+      { name: "Arch", val: Number(f.archers) || 0, color: "var(--arch)" }
+    ];
+    var bar = el("div", "bar");
+    var legend = el("div", "legend");
+    parts.forEach(function (p) {
+      var s = el("span");
+      s.style.width = p.val + "%";
+      s.style.background = p.color;
+      bar.appendChild(s);
+      var item = el("div");
+      var dot = el("span", "dot");
+      dot.style.background = p.color;
+      item.appendChild(dot);
+      item.appendChild(document.createTextNode(p.name + " " + p.val + "%"));
+      legend.appendChild(item);
+    });
+    b.appendChild(bar);
+    b.appendChild(legend);
+    var total = parts[0].val + parts[1].val + parts[2].val;
+    if (total !== 100) b.appendChild(el("div", "warn", "Adds up to " + total + "%, not 100%."));
+    b.appendChild(el("div", "sublabel", "Leader heroes"));
+    b.appendChild(heroList(f.leaderHeroes));
+    b.appendChild(el("div", "sublabel", "Joiner heroes"));
+    b.appendChild(heroList(f.joinerHeroes));
+    return b;
+  }
+
+  function showBoard(data) {
+    var rallies = data.rallies || [];
+    var select = document.getElementById("leader");
+    var details = document.getElementById("details");
+    var copyBtn = document.getElementById("copy");
+
+    if (data.kingdom) document.getElementById("kingdom").textContent = data.kingdom;
+    if (data.title) { document.getElementById("title").textContent = data.title; document.title = data.title; }
+    if (data.updated) document.getElementById("updated").textContent = "Last updated: " + data.updated;
+
+    var groups = {};
+    rallies.forEach(function (r, i) {
+      var opt = document.createElement("option");
+      opt.value = String(i);
+      opt.textContent = r.leader;
+      if (r.group) {
+        if (!groups[r.group]) {
+          groups[r.group] = document.createElement("optgroup");
+          groups[r.group].label = r.group + " rally leaders";
+          select.appendChild(groups[r.group]);
+        }
+        groups[r.group].appendChild(opt);
+      } else {
+        select.appendChild(opt);
+      }
+    });
+
+    function render(i) {
+      details.innerHTML = "";
+      var r = rallies[i];
+      if (!r) {
+        details.appendChild(el("div", "empty", "Pick a rally leader to see the plan."));
+        copyBtn.hidden = true;
+        return;
+      }
+      copyBtn.hidden = false;
+      var grid = el("div", "grid");
+
+      var mgr = card("Rally manager");
+      mgr.appendChild(el("div", "big", r.manager || "TBD"));
+      grid.appendChild(mgr);
+
+      var lead = card("Rally leader");
+      lead.appendChild(el("div", "big", r.leader));
+      grid.appendChild(lead);
+
+      var tgt = card("Target");
+      tgt.appendChild(el("div", "big", r.group || "TBD"));
+      grid.appendChild(tgt);
+
+      var ally = card("Fighting from");
+      ally.appendChild(el("div", "big", r.alliance || "TBD"));
+      grid.appendChild(ally);
+
+      var custom = !!(r.formations && r.formations.length);
+      var sets = custom ? r.formations : (data.formations || []);
+      var fc = card("Formations", true);
+      if (custom) fc.firstChild.appendChild(el("span", "badge", "Custom for " + r.leader));
+      var fgrid = el("div", "fgrid");
+      sets.forEach(function (s) { fgrid.appendChild(formationBlock(s)); });
+      if (!sets.length) fgrid.appendChild(el("div", null, "TBD"));
+      fc.appendChild(fgrid);
+      fc.appendChild(el("div", "tip", "Joiners: put your joiner hero in slot 1. Only that hero's first skill counts when you join a rally or garrison."));
+      grid.appendChild(fc);
+
+      var joiners = r.joiners || [];
+      var jc = card("Joiners (" + joiners.length + ")", true);
+      if (joiners.length) {
+        var ol = el("ol", "joiners");
+        joiners.forEach(function (name, n) {
+          var li = el("li");
+          li.appendChild(el("span", "num", String(n + 1)));
+          li.appendChild(el("span", null, name));
+          ol.appendChild(li);
+        });
+        jc.appendChild(ol);
+      } else {
+        jc.appendChild(el("div", null, "TBD"));
+      }
+      grid.appendChild(jc);
+
+      if (r.notes) {
+        var nc = card("Notes", true);
+        nc.appendChild(el("div", "notes", r.notes));
+        grid.appendChild(nc);
+      }
+      details.appendChild(grid);
+    }
+
+    function indexFromHash() {
+      var name = decodeURIComponent(location.hash.slice(1));
+      for (var i = 0; i < rallies.length; i++) {
+        if (rallies[i].leader.toLowerCase() === name.toLowerCase()) return i;
+      }
+      return -1;
+    }
+
+    select.addEventListener("change", function () {
+      var i = select.value === "" ? -1 : Number(select.value);
+      try {
+        if (i >= 0) history.replaceState(null, "", "#" + encodeURIComponent(rallies[i].leader));
+        else history.replaceState(null, "", location.pathname);
+      } catch (e) { /* some previews block URL changes; the board still works */ }
+      render(i);
+    });
+
+    copyBtn.addEventListener("click", function () {
+      var done = function () {
+        copyBtn.textContent = "Copied!";
+        setTimeout(function () { copyBtn.textContent = "Copy link"; }, 1500);
+      };
+      if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(done, function () { prompt("Copy this link:", location.href); });
+      else prompt("Copy this link:", location.href);
+    });
+
+    var start = indexFromHash();
+    if (start >= 0) select.value = String(start);
+    render(start);
+
+    lockScreen.hidden = true;
+    board.hidden = false;
+  }
+})();
+</script>
+</body>
+</html>
