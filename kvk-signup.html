@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>KvK Signup</title>
+<style>
+  :root {
+    --bg: #f4f1ea; --panel: #ffffff; --ink: #1f1c17; --muted: #6b6457;
+    --line: #e2dccf; --accent: #a8741a; --accent-soft: #f3e6cc;
+    --bad: #b5523f; --good: #4f8a4a;
+    --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15130f; --panel: #1f1c17; --ink: #f1ece2; --muted: #a69e8f;
+      --line: #35302a; --accent: #e0a63e; --accent-soft: #3a2f1c;
+      --bad: #d66b56; --good: #6dab67; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 24px 16px 48px; }
+  .eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  h1 { margin: 4px 0 4px; font-size: 28px; line-height: 1.2; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow); }
+  .card h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+    margin: 0 0 12px; font-weight: 700; }
+  .field { margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+  label.q, .q { display: block; font-weight: 600; margin-bottom: 6px; }
+  .hint { color: var(--muted); font-size: 13px; margin: -2px 0 8px; }
+  input[type=text], input[type=number], select, textarea {
+    width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  textarea { min-height: 80px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { position: relative; }
+  .chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .chip span { display: inline-block; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--bg); cursor: pointer; font-weight: 600; font-size: 15px; user-select: none; }
+  .chip input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .grid3 { display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px 10px; align-items: center; }
+  .grid3 .h { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  .heroes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+  .heroes label { font-weight: 600; font-size: 15px; display: block; margin-bottom: 4px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button { font: inherit; font-weight: 700; font-size: 17px; padding: 14px 18px; border-radius: 10px;
+    cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: #fff; width: 100%; }
+  button.ghost { background: transparent; color: var(--ink); border-color: var(--line); font-size: 15px; padding: 10px 14px; width: auto; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .err { color: var(--bad); font-size: 14px; margin-top: 6px; min-height: 1.2em; }
+  .banner { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 14px; }
+  .banner.bad { border-color: var(--bad); }
+  .done { text-align: center; padding: 28px 16px; }
+  .done h2 { font-size: 22px; text-transform: none; letter-spacing: 0; color: var(--good); }
+  .summary { text-align: left; margin: 16px 0; font-size: 14px; }
+  .summary div { padding: 4px 0; border-bottom: 1px solid var(--line); display: flex; gap: 10px; }
+  .summary b { min-width: 9em; color: var(--muted); font-weight: 600; }
+  .kvkname { display: inline-block; margin: -8px 0 18px; padding: 6px 12px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--ink); font-weight: 700; font-size: 15px; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .homelink { display: inline-block; color: var(--muted); font-size: 14px; text-decoration: none; margin-bottom: 8px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 480px) {
+    .heroes { grid-template-columns: 1fr 1fr; }
+    h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="homelink" href="./">← Home</a>
+  <div class="eyebrow" id="eyebrow">KvK</div>
+  <h1 id="title">KvK Signup</h1>
+  <p class="sub" id="intro"></p>
+  <div class="kvkname" id="kvkName" hidden></div>
+
+  <div class="banner bad" id="setupWarn" hidden>This signup page isn't connected to its Google Sheet yet, so it can't save signups.</div>
+  <div class="banner bad" id="closedNote" hidden>Signups are closed right now. Check with your rally manager.</div>
+  <div class="banner" id="prefillNote" hidden>We filled in your answers from last time. Check them and update anything that changed.</div>
+
+  <form id="form" novalidate>
+    <div class="card">
+      <h2>Player</h2>
+      <div class="field">
+        <label class="q" for="name">In-game name</label>
+        <input type="text" id="name" autocomplete="off" maxlength="60">
+        <div class="err" data-for="name"></div>
+      </div>
+      <div class="field">
+        <label class="q" for="kid">Kingshot ID</label>
+        <div class="hint">Numbers only. You'll find it on your profile screen.</div>
+        <input type="text" id="kid" inputmode="numeric" autocomplete="off" maxlength="15">
+        <div class="err" data-for="kid"></div>
+      </div>
+      <div class="field">
+        <span class="q">Alliance</span>
+        <div class="chips" id="alliances"></div>
+        <input type="text" id="allianceOther" placeholder="Alliance tag" maxlength="12" hidden style="margin-top:8px">
+        <div class="err" data-for="alliance"></div>
+      </div>
+      <div class="field">
+        <span class="q">Which hours can you play? (UTC)</span>
+        <div class="hint">Tap every hour you'll be online during the battle.</div>
+        <div class="chips" id="hours"></div>
+        <div class="err" data-for="hours"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Troops</h2>
+      <div class="grid3" id="troops">
+        <div></div><div class="h">Tier</div><div class="h">Truegold</div>
+      </div>
+      <div class="err" data-for="troops"></div>
+    </div>
+
+    <div class="card">
+      <h2>Buffs and rally</h2>
+      <div class="field">
+        <span class="q">Buffs you'll use</span>
+        <div class="chips" id="buffs"></div>
+      </div>
+      <div class="field">
+        <span class="q">Are you a rally leader?</span>
+        <div class="chips" id="leader"></div>
+        <div class="err" data-for="leader"></div>
+      </div>
+      <div class="field" id="capField" hidden>
+        <label class="q" for="cap">Rally capacity with buffs</label>
+        <input type="text" id="cap" inputmode="numeric" placeholder="e.g. 1360690" maxlength="9">
+        <div class="err" data-for="cap"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Joiner heroes</h2>
+      <div class="hint" style="margin-top:-6px">Level of each hero's <b>first</b> expedition skill. That's the skill that counts when you join a rally or garrison.</div>
+      <div class="heroes" id="heroes"></div>
+    </div>
+
+    <div class="card">
+      <div class="field">
+        <label class="q" for="notes">Anything else we should know?</label>
+        <textarea id="notes" maxlength="500"></textarea>
+      </div>
+    </div>
+
+    <div class="hp" aria-hidden="true"><label>Website <input type="text" id="website" tabindex="-1" autocomplete="off"></label></div>
+
+    <button type="submit" id="submit">Sign up</button>
+    <div class="err" id="formErr" style="text-align:center"></div>
+  </form>
+
+  <div class="card done" id="done" hidden>
+    <h2 id="doneTitle">You're signed up!</h2>
+    <p id="doneText">Thanks. Your rally manager will see your info.</p>
+    <div class="summary" id="summary"></div>
+    <button type="button" class="ghost" id="again">Change my signup</button>
+  </div>
+</div>
+
+<script>
+// ===================== SETTINGS (edit these) =====================
+var CONFIG = {
+  // Paste the Web app URL from the Google Sheet's Apps Script (ends in /exec).
+  scriptUrl: "https://script.google.com/macros/s/AKfycbxregKze25hOXnpSC9qiGeQnLBPLxjGZe_CcwxQyP5E3gJQPGCX2YASidM4v9qGh3oHWg/exec",
+
+  kingdom: "Kingdom 875",
+  title: "KvK Signup",
+  intro: "Sign up for this weekend's KvK so we can put you in the right rally. All times are UTC.",
+
+  alliances: ["INV", "IVX", "ZOO", "NoC"],
+  allowOtherAlliance: false,                           // true adds an "Other" button with a text box
+  hours: [12, 13, 14, 15, 16],                         // each is a one-hour block, 12 = 12:00–13:00
+
+  tiers: [["T11", "T11"], ["T10", "T10"], ["T9", "T9"], ["T8 or lower", "<T9"]],
+  truegold: [["TG8", "TG8"], ["TG7", "TG7"], ["TG6", "TG6"], ["TG5", "TG5"], ["TG4 or lower", "<TG5"], ["None", "TG0"]],
+
+  buffs: ["Deployment buff", "Pet buffs", "20% buffs"],
+
+  joinerHeroes: ["Petra", "Triton", "Thrud", "Vivian", "Ava", "Hilde", "Charles"],
+  skillLevels: ["Don't have", "1", "2", "3", "4", "5"]
+};
+// =================================================================
+
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var STORE = "kvkSignup:last";
+  var connected = /^https:\/\/script\.google(usercontent)?\.com\//.test(CONFIG.scriptUrl);
+
+  $("eyebrow").textContent = CONFIG.kingdom;
+  $("title").textContent = CONFIG.title; document.title = CONFIG.title;
+  $("intro").textContent = CONFIG.intro;
+  if (!connected) $("setupWarn").hidden = false;
+
+  function chip(container, type, name, value, label) {
+    var l = document.createElement("label"); l.className = "chip";
+    var i = document.createElement("input"); i.type = type; i.name = name; i.value = value;
+    var s = document.createElement("span"); s.textContent = label;
+    l.appendChild(i); l.appendChild(s); container.appendChild(l);
+    return i;
+  }
+  function pad(h) { return (h < 10 ? "0" : "") + h + ":00"; }
+
+  CONFIG.alliances.concat(CONFIG.allowOtherAlliance ? ["Other"] : []).forEach(function (a) { chip($("alliances"), "radio", "alliance", a, a); });
+  CONFIG.hours.forEach(function (h) { chip($("hours"), "checkbox", "hours", String(h), pad(h) + "–" + pad(h + 1)); });
+  CONFIG.buffs.forEach(function (b) { chip($("buffs"), "checkbox", "buffs", b, b); });
+  ["Yes", "No"].forEach(function (v) { chip($("leader"), "radio", "leader", v, v); });
+
+  function select(opts, id, placeholder) {
+    var s = document.createElement("select"); s.id = id;
+    var o = document.createElement("option"); o.value = ""; o.textContent = placeholder; s.appendChild(o);
+    opts.forEach(function (p) {
+      var x = document.createElement("option");
+      x.value = Array.isArray(p) ? p[1] : p; x.textContent = Array.isArray(p) ? p[0] : p;
+      s.appendChild(x);
+    });
+    return s;
+  }
+  ["Infantry", "Cavalry", "Archers"].forEach(function (t) {
+    var lab = document.createElement("div"); lab.textContent = t; lab.style.fontWeight = "600";
+    $("troops").appendChild(lab);
+    $("troops").appendChild(select(CONFIG.tiers, "tier-" + t, "Tier…"));
+    $("troops").appendChild(select(CONFIG.truegold, "tg-" + t, "TG…"));
+  });
+  CONFIG.joinerHeroes.forEach(function (h, i) {
+    var d = document.createElement("div");
+    var l = document.createElement("label"); l.htmlFor = "hero-" + i; l.textContent = h;
+    d.appendChild(l); d.appendChild(select(CONFIG.skillLevels, "hero-" + i, "Choose…"));
+    $("heroes").appendChild(d);
+  });
+
+  var triedSubmit = false;
+  function recheck() {
+    if (!triedSubmit) return;
+    if (!Object.keys(validate(readForm())).length) $("formErr").textContent = "";
+  }
+  document.addEventListener("change", function (e) {
+    if (e.target.name === "alliance") $("allianceOther").hidden = e.target.value !== "Other";
+    if (e.target.name === "leader") $("capField").hidden = e.target.value !== "Yes";
+    recheck();
+  });
+  document.addEventListener("input", recheck);
+
+  function checked(name) {
+    return [].slice.call(document.querySelectorAll('input[name="' + name + '"]:checked')).map(function (i) { return i.value; });
+  }
+  function setChecked(name, values) {
+    [].slice.call(document.querySelectorAll('input[name="' + name + '"]')).forEach(function (i) {
+      i.checked = values.indexOf(i.value) !== -1;
+    });
+  }
+  // Turn [12,13,14,16] into "12:00-15:00, 16:00-17:00"
+  function hourRanges(hs) {
+    hs = hs.map(Number).sort(function (a, b) { return a - b; });
+    var out = [], start = null, prev = null;
+    hs.forEach(function (h) {
+      if (start === null) { start = h; prev = h; return; }
+      if (h === prev + 1) { prev = h; return; }
+      out.push(pad(start) + "-" + pad(prev + 1)); start = h; prev = h;
+    });
+    if (start !== null) out.push(pad(start) + "-" + pad(prev + 1));
+    return out.join(", ");
+  }
+
+  function readForm() {
+    var a = checked("alliance")[0] || "";
+    return {
+      name: $("name").value.trim(),
+      kid: $("kid").value.replace(/\s/g, ""),
+      alliance: a === "Other" ? $("allianceOther").value.trim().toUpperCase() : a,
+      allianceChoice: a,
+      allianceOther: $("allianceOther").value.trim(),
+      hours: checked("hours"),
+      troops: ["Infantry", "Cavalry", "Archers"].map(function (t) {
+        return { t: $("tier-" + t).value, g: $("tg-" + t).value };
+      }),
+      buffs: checked("buffs"),
+      leader: checked("leader")[0] || "",
+      cap: $("cap").value.replace(/[,\s.]/g, ""),
+      heroes: CONFIG.joinerHeroes.map(function (h, i) { return $("hero-" + i).value; }),
+      notes: $("notes").value.trim()
+    };
+  }
+
+  function fillForm(v) {
+    $("name").value = v.name || ""; $("kid").value = v.kid || "";
+    setChecked("alliance", [v.allianceChoice || ""]);
+    $("allianceOther").value = v.allianceOther || ""; $("allianceOther").hidden = v.allianceChoice !== "Other";
+    setChecked("hours", v.hours || []);
+    (v.troops || []).forEach(function (x, i) {
+      var t = ["Infantry", "Cavalry", "Archers"][i];
+      if (t) { $("tier-" + t).value = x.t || ""; $("tg-" + t).value = x.g || ""; }
+    });
+    setChecked("buffs", v.buffs || []);
+    setChecked("leader", [v.leader || ""]); $("capField").hidden = v.leader !== "Yes";
+    $("cap").value = v.cap || "";
+    (v.heroes || []).forEach(function (val, i) { if ($("hero-" + i)) $("hero-" + i).value = val || ""; });
+    $("notes").value = v.notes || "";
+  }
+
+  function validate(v) {
+    var errs = {};
+    if (!v.name) errs.name = "Enter your in-game name.";
+    if (!/^\d{5,15}$/.test(v.kid)) errs.kid = "Enter your Kingshot ID, numbers only.";
+    if (!v.alliance) errs.alliance = v.allianceChoice === "Other" ? "Type your alliance tag." : "Choose your alliance.";
+    if (!v.hours.length) errs.hours = "Choose at least one hour.";
+    if (v.troops.some(function (x) { return !x.t || !x.g; })) errs.troops = "Choose a tier and Truegold level for each troop type.";
+    if (!v.leader) errs.leader = "Choose yes or no.";
+    if (v.leader === "Yes" && v.cap && !/^\d{4,9}$/.test(v.cap)) errs.cap = "Numbers only.";
+    [].slice.call(document.querySelectorAll(".err[data-for]")).forEach(function (el) {
+      el.textContent = errs[el.getAttribute("data-for")] || "";
+    });
+    return errs;
+  }
+
+  function toFields(v) {
+    var f = [
+      ["Name", v.name],
+      ["Kingshot ID", v.kid],
+      ["Alliance", v.alliance],
+      ["KvK Time (UTC)", hourRanges(v.hours)],
+      ["Infantry", v.troops[0].t + "/" + v.troops[0].g],
+      ["Cavalry", v.troops[1].t + "/" + v.troops[1].g],
+      ["Archers", v.troops[2].t + "/" + v.troops[2].g]
+    ];
+    CONFIG.buffs.forEach(function (b) { f.push([b, v.buffs.indexOf(b) !== -1 ? "Yes" : "No"]); });
+    f.push(["Rally Leader", v.leader]);
+    f.push(["Rally Capacity Buffed", v.leader === "Yes" ? v.cap : ""]);
+    CONFIG.joinerHeroes.forEach(function (h, i) { f.push([h + " skill", v.heroes[i] || ""]); });
+    f.push(["Notes", v.notes]);
+    return f;
+  }
+
+  // Ask the Sheet which KvK signups are for, and whether they're open.
+  function setClosed() {
+    $("closedNote").hidden = false; $("submit").disabled = true; $("submit").textContent = "Signups closed";
+  }
+  if (connected) {
+    fetch(CONFIG.scriptUrl).then(function (r) { return r.json(); }).then(function (s) {
+      if (!s || !s.ok) return;
+      if (s.kvk) { $("kvkName").textContent = "Signing up for: " + s.kvk; $("kvkName").hidden = false; }
+      if (s.open === false) setClosed();
+    }).catch(function () {});
+  }
+
+  try {
+    var saved = JSON.parse(localStorage.getItem(STORE) || "null");
+    if (saved) { fillForm(saved); $("prefillNote").hidden = false; }
+  } catch (e) {}
+
+  async function send(payload) {
+    var body = JSON.stringify(payload);
+    try {
+      var res = await fetch(CONFIG.scriptUrl, { method: "POST", body: body });
+      return await res.json();
+    } catch (e) {
+      // Some browsers block reading Google's reply. Send again without reading it.
+      await fetch(CONFIG.scriptUrl, { method: "POST", body: body, mode: "no-cors" });
+      return { ok: true, unconfirmed: true };
+    }
+  }
+
+  $("form").addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    $("formErr").textContent = "";
+    triedSubmit = true;
+    var v = readForm();
+    var errs = validate(v);
+    if (Object.keys(errs).length) {
+      $("formErr").textContent = "Please fix the highlighted answers.";
+      var first = document.querySelector(".err[data-for]:not(:empty)");
+      if (first) first.parentNode.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    if (!connected) { $("formErr").textContent = "This page isn't connected to its Google Sheet yet."; return; }
+
+    var btn = $("submit"); btn.disabled = true; btn.textContent = "Saving…";
+    try {
+      var fields = toFields(v);
+      var r = await send({ fields: fields, website: $("website").value });
+      if (r.closed) { setClosed(); return; }
+      if (!r.ok) throw new Error(r.error || "Something went wrong.");
+      try { localStorage.setItem(STORE, JSON.stringify(v)); } catch (e) {}
+      $("doneTitle").textContent = (r.updated ? "Signup updated!" : "You're signed up!");
+      if (r.kvk) $("doneTitle").textContent += " (" + r.kvk + ")";
+      $("doneText").textContent = r.unconfirmed
+        ? "Sent. If your rally manager can't find you on the list, sign up again."
+        : "Thanks. Your rally manager will see your info.";
+      var sum = $("summary"); sum.innerHTML = "";
+      fields.forEach(function (f) {
+        if (!f[1] || f[0] === "Notes") return;
+        var d = document.createElement("div");
+        var b = document.createElement("b"); b.textContent = f[0];
+        var s = document.createElement("span"); s.textContent = f[1];
+        d.appendChild(b); d.appendChild(s); sum.appendChild(d);
+      });
+      $("form").hidden = true; $("prefillNote").hidden = true; $("done").hidden = false;
+      window.scrollTo(0, 0);
+    } catch (e) {
+      $("formErr").textContent = "Couldn't save your signup: " + e.message + " Please try again.";
+    } finally {
+      if ($("closedNote").hidden) { btn.disabled = false; btn.textContent = "Sign up"; }
+    }
+  });
+
+  $("again").addEventListener("click", function () {
+    $("done").hidden = true; $("form").hidden = false; window.scrollTo(0, 0);
+  });
+})();
+</script>
+</body>
+</html>

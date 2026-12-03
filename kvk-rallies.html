@@ -122,7 +122,7 @@
   .num { color: var(--muted); min-width: 1.6em; text-align: right; font-variant-numeric: tabular-nums; }
   .notes { white-space: pre-wrap; }
   .foot { margin-top: 24px; text-align: center; }
-  .link { background: none; border: none; color: var(--muted); text-decoration: underline; padding: 4px; }
+  .link { background: none; border: none; color: var(--muted); text-decoration: underline; padding: 4px; font: inherit; font-size: 14px; cursor: pointer; }
 
   .fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .fblock { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--bg); }
@@ -137,6 +137,8 @@
   }
   .tip { color: var(--muted); font-size: 13px; margin-top: 12px; }
 
+  .homelink { display: inline-block; color: var(--muted); font-size: 14px; text-decoration: none; margin-bottom: 8px; }
+  .homelink:hover { color: var(--accent); }
   [hidden] { display: none !important; }
 
   @media (max-width: 560px) {
@@ -164,6 +166,7 @@
 
 <div class="wrap" id="board" hidden>
   <header>
+    <a class="homelink" href="./">← Home</a>
     <div class="eyebrow" id="kingdom">KvK Rallies</div>
     <h1 id="title">Rally Board</h1>
     <div class="updated" id="updated"></div>
@@ -177,12 +180,13 @@
   </div>
 
   <div id="details"></div>
-  <div class="foot"><button class="link" id="lockAgain" type="button">Lock this page</button></div>
+  <div class="foot"><a class="link" href="./">Home</a> · <button class="link" id="lockAgain" type="button">Lock on this device</button></div>
 </div>
 
 <script>
 (function () {
-  var STORE_KEY = "rallyPass:" + location.pathname;
+  // One passcode for the whole site: unlocking any page (or the home page) unlocks them all.
+  var STORE_KEY = "ks875:pass";
 
   function b64ToBytes(s) {
     var bin = atob(s), out = new Uint8Array(bin.length);
@@ -249,8 +253,8 @@
       }
       showBoard(data);
     } catch (e) {
-      if (fromStorage) store("del");
-      else errorBox.textContent = "That passcode didn't work. Try again.";
+      // A saved passcode that doesn't fit this page just shows the passcode box.
+      if (!fromStorage) errorBox.textContent = "That passcode didn't work. Try again.";
     } finally {
       unlockBtn.disabled = false;
       unlockBtn.textContent = "Unlock";

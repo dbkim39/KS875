@@ -53,7 +53,7 @@
 
   <div class="step">
     <h2>1. Choose a page</h2>
-    <p>Pick the page to update and enter its passcode to load the current info. Skip Load to start from a blank template.</p>
+    <p>Pick the page to update and load its current info. If you've unlocked the site on this device, the passcode is already filled in. Skip Load to start from a blank template.</p>
     <div class="row">
       <select id="pagePick" aria-label="Page"></select>
       <input type="text" id="pageOther" placeholder="Page name, like my-page" autocomplete="off" autocapitalize="off" spellcheck="false" hidden>
@@ -107,9 +107,34 @@
 // ---------------------------------------------------------------------------
 var PAGES = [
   {
+    name: "index",
+    label: "Home page",
+    help: "Each section is a heading with a list of <code>links</code>. Each link needs a <code>label</code> and an <code>href</code> (a page name like <code>kvk-rallies.html</code>, or a full web address); <code>description</code> is optional. Use the same passcode as the other pages so one unlock works everywhere.",
+    template: {
+      eyebrow: "Kingdom 000",
+      title: "Home",
+      subtitle: "",
+      sections: [
+        { name: "KvK", links: [
+          { label: "Rally Board", href: "kvk-rallies.html", description: "Rally leaders, managers, formations, heroes, and joiners." },
+          { label: "KvK Signup", href: "kvk-signup.html", description: "Sign up for KvK and share your hero skill levels." }
+        ] }
+      ]
+    },
+    check: function (data) {
+      if (!Array.isArray(data.sections)) throw new Error("Couldn't find a sections list.");
+      data.sections.forEach(function (s, i) {
+        if (!Array.isArray(s.links)) throw new Error("Section #" + (i + 1) + " needs a links list.");
+        s.links.forEach(function (l, j) {
+          if (!l.label || !l.href) throw new Error((s.name || "Section #" + (i + 1)) + ", link #" + (j + 1) + " needs a label and an href.");
+        });
+      });
+    }
+  },
+  {
     name: "kvk-rallies",
     label: "KvK rallies",
-    help: "<code>formations</code> are the defaults every leader uses. Each <code>{ … }</code> block under <code>rallies</code> is one rally leader. A leader with his own <code>formations</code> list uses those instead. Leave anything unknown as <code>\"\"</code> and it shows as TBD. Keep the quotes and commas.",
+    help: "<code>formations</code> are the defaults every leader uses. Each <code>{ … }</code> block under <code>rallies</code> is one rally leader. A leader with his own <code>formations</code> list uses those instead. <code>alliance</code> must be <code>\"INV\"</code> or <code>\"ZOO\"</code>. Leave anything unknown as <code>\"\"</code> and it shows as TBD. Keep the quotes and commas.",
     template: {
       kingdom: "Kingdom 000",
       title: "KvK Rally Board",
@@ -139,6 +164,10 @@ var PAGES = [
       checkSets(data.formations, "Default formations");
       data.rallies.forEach(function (r, i) {
         if (!r || typeof r.leader !== "string" || !r.leader.trim()) throw new Error("Rally #" + (i + 1) + " is missing a leader name.");
+        // Rallies only go out from these alliances. Leave "" if not decided yet.
+        var RALLY_ALLIANCES = ["INV", "ZOO"];
+        if (r.alliance && RALLY_ALLIANCES.indexOf(r.alliance) === -1)
+          throw new Error(r.leader + "'s alliance is \"" + r.alliance + "\". Rallies only go out from " + RALLY_ALLIANCES.join(" or ") + ".");
         checkSets(r.formations, r.leader);
       });
     }
@@ -188,10 +217,15 @@ var PAGES = [
       : "";
   }
   pick.addEventListener("change", showPage);
+  try {
+    var savedPass = localStorage.getItem("ks875:pass");
+    if (savedPass) { $("loadPass").value = savedPass; }
+  } catch (e) {}
   $("pageOther").addEventListener("input", function () {
     var p = currentPage();
     $("files").innerHTML = p.name ? "Files: <code>" + p.name + ".html</code> and <code>" + p.name + ".data.js</code>" : "";
   });
+  for (var pi = 0; pi < PAGES.length; pi++) if (PAGES[pi].name === "kvk-rallies") pick.value = String(pi);
   showPage();
 
   function parseData(text) {
@@ -243,7 +277,9 @@ var PAGES = [
       data = parseData($("data").value);
       if (!data || typeof data !== "object") throw new Error("The info needs to be inside { }.");
       if (p.check) p.check(data);
-    } catch (e) { return say(box, "Data problem: " + e.message + " Check for a missing quote or comma."); }
+    } catch (e) {
+      return say(box, "Data problem: " + e.message + (e instanceof SyntaxError ? " Check for a missing quote or comma." : ""));
+    }
 
     var salt = crypto.getRandomValues(new Uint8Array(16));
     var iv = crypto.getRandomValues(new Uint8Array(12));

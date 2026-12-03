@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Home</title>
+<style>
+  :root {
+    --bg: #f4f1ea; --panel: #ffffff; --ink: #1f1c17; --muted: #6b6457;
+    --line: #e2dccf; --accent: #a8741a; --accent-soft: #f3e6cc; --bad: #b5523f;
+    --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15130f; --panel: #1f1c17; --ink: #f1ece2; --muted: #a69e8f;
+      --line: #35302a; --accent: #e0a63e; --accent-soft: #3a2f1c; --bad: #d66b56; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 24px 16px 48px; }
+  .eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  h1 { margin: 4px 0 4px; font-size: 30px; line-height: 1.2; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+
+  .lock { max-width: 380px; margin: 12vh auto 0; text-align: center; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 14px; padding: 28px 20px; box-shadow: var(--shadow); }
+  .lock h1 { font-size: 22px; margin-bottom: 6px; }
+  .lock p { color: var(--muted); margin: 0 0 16px; }
+  .lock form { display: flex; flex-direction: column; gap: 10px; }
+  .lock input[type=password] { font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); text-align: center; }
+  .lock input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .remember { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 14px; }
+  .error { color: var(--bad); font-size: 14px; min-height: 1.5em; }
+  button { font: inherit; font-weight: 600; font-size: 15px; padding: 12px 14px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--accent); background: var(--accent); color: #fff; }
+  button:disabled { opacity: .6; cursor: wait; }
+
+  .section { margin-bottom: 22px; }
+  .section h2 { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+  .links { display: grid; gap: 10px; }
+  a.tile { display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--ink);
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+  a.tile:hover, a.tile:focus-visible { border-color: var(--accent); outline: none; }
+  .tile .t { font-weight: 700; font-size: 17px; }
+  .tile .d { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .tile .go { margin-left: auto; color: var(--accent); font-size: 20px; font-weight: 700; }
+  .foot { margin-top: 28px; text-align: center; }
+  .link { background: none; border: none; color: var(--muted); text-decoration: underline; padding: 4px; font-size: 14px; font-weight: 400; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="wrap" id="lockScreen">
+  <div class="lock">
+    <h1>Welcome</h1>
+    <p>Enter the passcode from your alliance.</p>
+    <form id="lockForm">
+      <input type="password" id="pass" autocomplete="current-password" placeholder="Passcode" aria-label="Passcode" required>
+      <label class="remember"><input type="checkbox" id="remember" checked> Remember on this device</label>
+      <button type="submit" id="unlockBtn">Unlock</button>
+      <div class="error" id="error" role="alert"></div>
+    </form>
+  </div>
+</div>
+
+<div class="wrap" id="home" hidden>
+  <div class="eyebrow" id="eyebrow"></div>
+  <h1 id="title">Home</h1>
+  <p class="sub" id="subtitle"></p>
+  <div id="sections"></div>
+  <div class="foot"><button class="link" id="lockAgain" type="button">Lock on this device</button></div>
+</div>
+
+<script>
+(function () {
+  // One passcode for the whole site: unlocking here also unlocks the other pages.
+  var STORE_KEY = "ks875:pass";
+
+  function b64ToBytes(s) {
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  var dataPromise = null;
+  function loadData() {
+    if (dataPromise) return dataPromise;
+    dataPromise = new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = "index.data.js?t=" + Date.now();
+      s.onload = function () { window.ENC ? resolve(window.ENC) : reject(new Error("empty")); };
+      s.onerror = function () { reject(new Error("missing")); };
+      document.head.appendChild(s);
+    });
+    dataPromise.catch(function () { dataPromise = null; });
+    return dataPromise;
+  }
+  async function decrypt(pass) {
+    var ENC = await loadData();
+    var base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+    var key = await crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: b64ToBytes(ENC.salt), iterations: ENC.iter, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    var pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(ENC.iv) }, key, b64ToBytes(ENC.ct));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }
+  function store(action, value) {
+    try {
+      if (action === "get") return localStorage.getItem(STORE_KEY);
+      if (action === "set") localStorage.setItem(STORE_KEY, value);
+      if (action === "del") localStorage.removeItem(STORE_KEY);
+    } catch (e) { return null; }
+  }
+
+  var errorBox = document.getElementById("error");
+  var unlockBtn = document.getElementById("unlockBtn");
+
+  async function tryUnlock(pass, fromStorage) {
+    unlockBtn.disabled = true; unlockBtn.textContent = "Unlocking…"; errorBox.textContent = "";
+    try {
+      try { await loadData(); }
+      catch (e) { errorBox.textContent = "Couldn't load the page. Check your connection and try again."; return; }
+      var data = await decrypt(pass);
+      if (!fromStorage) {
+        if (document.getElementById("remember").checked) store("set", pass); else store("del");
+      }
+      show(data);
+    } catch (e) {
+      if (fromStorage) store("del");
+      else errorBox.textContent = "That passcode didn't work. Try again.";
+    } finally {
+      unlockBtn.disabled = false; unlockBtn.textContent = "Unlock";
+    }
+  }
+
+  document.getElementById("lockForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    tryUnlock(document.getElementById("pass").value, false);
+  });
+  document.getElementById("lockAgain").addEventListener("click", function () {
+    store("del"); location.reload();
+  });
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function safeHref(h) {
+    h = String(h || "");
+    return /^(https?:\/\/|\.?\/?[\w.\-\/#?=&]+$)/i.test(h) && !/^javascript:/i.test(h) ? h : "#";
+  }
+
+  function show(data) {
+    document.getElementById("eyebrow").textContent = data.eyebrow || "";
+    document.getElementById("title").textContent = data.title || "Home";
+    document.title = data.title || "Home";
+    document.getElementById("subtitle").textContent = data.subtitle || "";
+    var wrap = document.getElementById("sections");
+    wrap.innerHTML = "";
+    (data.sections || []).forEach(function (sec) {
+      var s = el("div", "section");
+      if (sec.name) s.appendChild(el("h2", null, sec.name));
+      var list = el("div", "links");
+      (sec.links || []).forEach(function (l) {
+        var a = el("a", "tile");
+        a.href = safeHref(l.href);
+        if (/^https?:\/\//i.test(a.getAttribute("href"))) { a.target = "_blank"; a.rel = "noopener"; }
+        var txt = el("div");
+        txt.appendChild(el("div", "t", l.label || l.href));
+        if (l.description) txt.appendChild(el("div", "d", l.description));
+        a.appendChild(txt);
+        a.appendChild(el("span", "go", "›"));
+        list.appendChild(a);
+      });
+      s.appendChild(list);
+      wrap.appendChild(s);
+    });
+    document.getElementById("lockScreen").hidden = true;
+    document.getElementById("home").hidden = false;
+  }
+
+  var saved = store("get");
+  if (saved) tryUnlock(saved, true);
+})();
+</script>
+</body>
+</html>
