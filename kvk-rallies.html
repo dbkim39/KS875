@@ -337,8 +337,12 @@
     if (data.title) { document.getElementById("title").textContent = data.title; document.title = data.title; }
     if (data.updated) document.getElementById("updated").textContent = "Last updated: " + data.updated;
 
+    // Turret rallies are shown together as one "Turrets" entry.
+    var TURRET = "Turret";
+    var turretRallies = rallies.filter(function (r) { return r.group === TURRET; });
     var groups = {};
     rallies.forEach(function (r, i) {
+      if (r.group === TURRET) return;
       var opt = document.createElement("option");
       opt.value = String(i);
       opt.textContent = r.leader;
@@ -353,9 +357,62 @@
         select.appendChild(opt);
       }
     });
+    if (turretRallies.length) {
+      var tg = document.createElement("optgroup"); tg.label = "Turret rallies";
+      var to = document.createElement("option"); to.value = "turrets"; to.textContent = "Turrets";
+      tg.appendChild(to); select.appendChild(tg);
+    }
+
+    function formationsCard(title, sets, badge) {
+      var fc = card(title, true);
+      if (badge) fc.firstChild.appendChild(el("span", "badge", badge));
+      var fgrid = el("div", "fgrid");
+      sets.forEach(function (s) { fgrid.appendChild(formationBlock(s)); });
+      if (!sets.length) fgrid.appendChild(el("div", null, "TBD"));
+      fc.appendChild(fgrid);
+      fc.appendChild(el("div", "tip", "Joiners: put your joiner hero in slot 1. Only that hero's first skill counts when you join a rally or garrison."));
+      return fc;
+    }
+
+    // Turrets: the leaders, the formations and the notes. No managers or joiner lists.
+    // A castle leader with "turretsToo": true (like Cold when he focuses turrets)
+    // is listed too, with his own formations shown separately.
+    function renderTurrets() {
+      var grid = el("div", "grid");
+      var extra = rallies.filter(function (r) { return r.group !== TURRET && r.turretsToo; });
+
+      var lc = card("Turret rally leaders", true);
+      var ul = el("ul", "heroes");
+      turretRallies.forEach(function (r) { ul.appendChild(el("li", null, r.leader)); });
+      extra.forEach(function (r) { ul.appendChild(el("li", null, r.leader + " (own formations)")); });
+      lc.appendChild(ul);
+      grid.appendChild(lc);
+
+      grid.appendChild(formationsCard("Formations", data.formations || []));
+      turretRallies.forEach(function (r) {
+        if (r.formations && r.formations.length) grid.appendChild(formationsCard(r.leader + "'s formations", r.formations, "Custom for " + r.leader));
+      });
+      extra.forEach(function (r) {
+        var sets = (r.formations && r.formations.length) ? r.formations : (data.formations || []);
+        grid.appendChild(formationsCard(r.leader + " on turrets", sets, "Custom for " + r.leader));
+      });
+
+      var seen = {}, notes = [];
+      turretRallies.concat(extra).forEach(function (r) {
+        var n = (r.turretNotes || (r.group === TURRET ? r.notes : "") || "").trim();
+        if (n && !seen[n]) { seen[n] = 1; notes.push(n); }
+      });
+      if (notes.length) {
+        var nc = card("Notes", true);
+        nc.appendChild(el("div", "notes", notes.join("\n\n")));
+        grid.appendChild(nc);
+      }
+      details.appendChild(grid);
+    }
 
     function render(i) {
       details.innerHTML = "";
+      if (i === "turrets") { copyBtn.hidden = false; renderTurrets(); return; }
       var r = rallies[i];
       if (!r) {
         details.appendChild(el("div", "empty", "Pick a rally leader to see the plan."));
@@ -417,17 +474,19 @@
     }
 
     function indexFromHash() {
-      var name = decodeURIComponent(location.hash.slice(1));
+      var name = decodeURIComponent(location.hash.slice(1)).toLowerCase();
+      if (name === "turrets") return turretRallies.length ? "turrets" : -1;
       for (var i = 0; i < rallies.length; i++) {
-        if (rallies[i].leader.toLowerCase() === name.toLowerCase()) return i;
+        if (rallies[i].leader.toLowerCase() === name) return rallies[i].group === TURRET ? "turrets" : i;
       }
       return -1;
     }
 
     select.addEventListener("change", function () {
-      var i = select.value === "" ? -1 : Number(select.value);
+      var i = select.value === "" ? -1 : (select.value === "turrets" ? "turrets" : Number(select.value));
       try {
-        if (i >= 0) history.replaceState(null, "", "#" + encodeURIComponent(rallies[i].leader));
+        if (i === "turrets") history.replaceState(null, "", "#Turrets");
+        else if (i >= 0) history.replaceState(null, "", "#" + encodeURIComponent(rallies[i].leader));
         else history.replaceState(null, "", location.pathname);
       } catch (e) { /* some previews block URL changes; the board still works */ }
       render(i);
@@ -443,7 +502,7 @@
     });
 
     var start = indexFromHash();
-    if (start >= 0) select.value = String(start);
+    if (start === "turrets" || start >= 0) select.value = String(start);
     render(start);
 
     lockScreen.hidden = true;

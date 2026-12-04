@@ -134,7 +134,7 @@ var PAGES = [
   {
     name: "kvk-rallies",
     label: "KvK rallies",
-    help: "<code>formations</code> are the defaults every leader uses. Each <code>{ … }</code> block under <code>rallies</code> is one rally leader. A leader with his own <code>formations</code> list uses those instead. <code>alliance</code> must be <code>\"INV\"</code> or <code>\"ZOO\"</code>. Leave anything unknown as <code>\"\"</code> and it shows as TBD. Keep the quotes and commas.",
+    help: "<code>formations</code> are the defaults every leader uses. Each <code>{ … }</code> block under <code>rallies</code> is one rally leader. A leader with his own <code>formations</code> list uses those instead. Turret leaders (<code>\"group\": \"Turret\"</code>) all show together under Turrets with just their formations and notes. Set <code>\"turretsToo\": true</code> on a castle leader (like Cold) to add him to Turrets with his own formations. <code>alliance</code> must be <code>\"INV\"</code> or <code>\"ZOO\"</code>. Leave anything unknown as <code>\"\"</code> and it shows as TBD. Keep the quotes and commas.",
     template: {
       kingdom: "Kingdom 000",
       title: "KvK Rally Board",
